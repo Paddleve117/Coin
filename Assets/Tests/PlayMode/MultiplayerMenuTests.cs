@@ -53,6 +53,10 @@ public sealed class MultiplayerMenuTests
         yield return new WaitForSecondsRealtime(0.9f);
         Assert.That(GameObject.Find("Multiplayer Lobby"), Is.Not.Null, "Multiplayer opens the lobby in Menu.");
 
+        foreach (var title in new[] { Find<Text>("Title First Line"), Find<Text>("Title Second Line") })
+            foreach (char character in title.text)
+                Assert.That(title.font.HasCharacter(character), Is.True, $"Missing headline glyph {character}");
+
         var refresh = Find<Button>("Refresh");
         var join = Find<Button>("Join Server");
         var direct = Find<Button>("Direct Connect");
@@ -83,7 +87,11 @@ public sealed class MultiplayerMenuTests
         for (int i = 1; i <= 4; i++)
         {
             var row = Find<Button>($"Room {i}");
-            var name = Point(row.transform.Find("Visual/Name").GetComponent<Text>());
+            var roomName = row.transform.Find("Visual/Name").GetComponent<Text>();
+            foreach (char character in roomName.text)
+                Assert.That(roomName.font.HasCharacter(character), Is.True, $"Missing room glyph {character}");
+
+            var name = Point(roomName);
             var joinArea = Point(row.transform.Find("Visual/Join").GetComponent<Text>());
             var gap = Point(row, new Vector2(0.57f, 0.5f));
             yield return CheckControl(row, name, gap);
