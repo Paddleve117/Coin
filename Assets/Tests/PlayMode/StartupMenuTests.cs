@@ -41,7 +41,7 @@ public sealed class StartupMenuTests
         }
 
         Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(options[1].gameObject));
-        AssertHighlight(options, 1);
+        AssertHighlight(options, -1);
 
         Canvas.ForceUpdateCanvases();
         var inputSettings = InputSystem.settings;
@@ -53,6 +53,7 @@ public sealed class StartupMenuTests
             InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         var mouse = InputSystem.AddDevice<Mouse>();
         var keyboard = InputSystem.AddDevice<Keyboard>();
+        var gamepad = InputSystem.AddDevice<Gamepad>();
         try
         {
             for (int i = 0; i < options.Length; i++)
@@ -67,7 +68,20 @@ public sealed class StartupMenuTests
 
             InputSystem.QueueStateEvent(mouse, new MouseState { position = Vector2.one });
             yield return null;
-            AssertHighlight(options, 1);
+            AssertHighlight(options, -1);
+
+            var exitCenter = RectTransformUtility.WorldToScreenPoint(null, options[3].transform.position);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = exitCenter });
+            yield return null;
+            AssertHighlight(options, 3);
+            yield return Press(keyboard, Key.RightArrow);
+            AssertFocus(options, 1);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = exitCenter + Vector2.right });
+            yield return null;
+            AssertHighlight(options, 3);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = Vector2.one });
+            yield return null;
+            AssertHighlight(options, -1);
 
             yield return Press(keyboard, Key.UpArrow);
             AssertFocus(options, 0);
@@ -85,14 +99,41 @@ public sealed class StartupMenuTests
                 Assert.That(activations[i], Is.EqualTo(1));
             }
 
-            yield return Click(mouse, options[1]);
+            var multiplayerCenter = RectTransformUtility.WorldToScreenPoint(null, options[1].transform.position);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = multiplayerCenter, buttons = 1 });
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.08f);
+            AssertPressed(options[1]);
+            Assert.That(activations[1], Is.EqualTo(1));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = multiplayerCenter });
+            yield return null;
             Assert.That(activations[1], Is.EqualTo(2));
+            yield return new WaitForSecondsRealtime(0.12f);
+            AssertReleased(options[1]);
+            AssertHighlight(options, 1);
+
+            InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.DpadDown));
+            yield return null;
+            InputSystem.QueueStateEvent(gamepad, new GamepadState());
+            yield return null;
+            AssertFocus(options, 2);
+            InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.South));
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.08f);
+            AssertPressed(options[2]);
+            Assert.That(activations[2], Is.EqualTo(2));
+            InputSystem.QueueStateEvent(gamepad, new GamepadState());
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.12f);
+            AssertReleased(options[2]);
+            AssertFocus(options, 2);
             Assert.That(SceneManager.GetActiveScene().buildIndex, Is.Zero);
         }
         finally
         {
             InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(gamepad);
             inputSettings.backgroundBehavior = originalBackgroundBehavior;
             inputSettings.editorInputBehaviorInPlayMode = originalEditorInputBehavior;
         }
@@ -129,6 +170,12 @@ public sealed class StartupMenuTests
             Assert.That(highlight.enabled, Is.EqualTo(i == expected), options[i].name);
         }
     }
+
+    private static void AssertPressed(Selectable option) =>
+        Assert.That(option.transform.Find("Highlight").localScale.x, Is.LessThan(0.99f), option.name);
+
+    private static void AssertReleased(Selectable option) =>
+        Assert.That(option.transform.Find("Highlight").localScale.x, Is.EqualTo(1f).Within(0.001f), option.name);
 
     [UnityTest]
     public IEnumerator ShowcaseTurnsTwiceThenSlidesOutBeforeTheOtherModelEnters()

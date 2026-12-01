@@ -7,10 +7,17 @@ namespace Coin.Menu
         private MenuOption focused;
         private MenuOption hovered;
         private MenuOption highlighted;
+        private bool showNavigationFocus;
 
         internal void Focus(MenuOption option)
         {
             focused = option;
+            RefreshHighlight();
+        }
+
+        internal void Navigate()
+        {
+            showNavigationFocus = true;
             hovered = null;
             RefreshHighlight();
         }
@@ -26,6 +33,7 @@ namespace Coin.Menu
 
         internal void Hover(MenuOption option)
         {
+            showNavigationFocus = false;
             hovered = option;
             RefreshHighlight();
         }
@@ -41,7 +49,7 @@ namespace Coin.Menu
 
         private void RefreshHighlight()
         {
-            var next = hovered != null ? hovered : focused;
+            var next = showNavigationFocus ? focused : hovered;
             if (highlighted == next)
                 return;
 
