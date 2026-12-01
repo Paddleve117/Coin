@@ -1,10 +1,16 @@
 # 运行时破碎 Playground
 
-打开 `Assets/Playground/RuntimeFracture/Runtime Fracture.unity`，进入 Play Mode。按 `1` 发射一枚玻璃币撞砧块，`2` 同时发射五枚，`3` 用运动中的击打球撞静止的厚陶瓷试块，`4` 让玻璃币重复轻撞同一区域。画面中的橙色十字标出达到阈值的实际接触位置。
+在 Unity 打开 `Assets/Playground/Playground.unity`，进入 Play 并聚焦 Game 视图。Tab 切到工作台。按 `1` 发射单枚玻璃币，`2` 同时发射五枚，`3` 让击打球撞击厚陶瓷试块，`4` 触发同一区域的重复轻撞。每次启动新演示会清理上次演示生成的对象。橙色十字标出达到破碎阈值的实际接触位置。完整快捷键见 [Playground](Playground.md)。
 
-受击前使用 DEA-569 的完整 20 面额网格及材质。碎块从独立 Playground 的 36 边闭合倒角币坯生成，币坯尺寸取自原厚币坯网格，保留外表面玻璃材质。破碎后，原币坯齿纹、浮雕及饰件随完整外观退场。夹丝由现有 Shader 表现。厚陶瓷试块使用闭合六棱倒角模型。两个输入网格都只包含完整模型。
+## 预制体接入
 
-## 接入
+统一场景在 `Fracture bench` 下使用一个 `Assets/Playground/RuntimeFracture/Fracture Demo.prefab` 实例。工作台约为 9.5 × 5.2 m，局部原点高度为台面，砧块在局部 +Z。复用时保持根节点直立、缩放为 1，可平移或绕 Y 轴旋转。给台面和碎块留出碰撞空间，宿主场景的碰撞物应避开五条发射路线。
+
+预制体已绑定破碎世界、初始模板、碰撞体和材质。默认按键演示随宿主的物理时钟运行。将宿主相机拖到实例的 **Bench Camera**，或将启用的相机标为 `MainCamera`。为玻璃折射启用该相机的 URP Depth Texture 和 Opaque Texture。
+
+受击前使用 DEA-569 的完整 20 面额网格及材质。碎块从演示用的 36 边闭合倒角币坯生成，币坯尺寸取自原厚币坯网格，保留外表面玻璃材质。破碎后，原币坯齿纹、浮雕及饰件随完整外观退场。夹丝由现有 Shader 表现。厚陶瓷试块使用闭合六棱倒角模型。两个输入网格都只包含完整模型。
+
+## 在其他刚体上接入破碎组件
 
 1. 场景放置一个 `FractureWorld`。物体根节点放置 `BreakableBody`、可读的闭合 `MeshFilter`、匹配子网格材质的 `MeshRenderer`、动态 `Rigidbody` 和合适的初始碰撞体。使用正的统一缩放与无运动轴锁定的刚体。
 2. 在 `BreakableBody` 指定世界、断面材质及该材料的冲量、累积损伤与碎片预算。薄件填其网格局部厚度轴，尺寸和切平面按面内评估。厚件保留零向量。可选的完整外观是该物体下的独立视觉节点。
@@ -16,9 +22,10 @@
 
 ## 构建与测量
 
-使用 Unity 6000.6.11f1 和项目自带的 URP 17.6。菜单 `Tools > Coin > Build Linux Runtime Fracture Playground` 构建仅包含此演示场景的 Linux Player，输出到 `Builds/Fracture/Fracture.x86_64`。也可以在独立工作树用命令构建和复测。
+使用 Unity 6000.6.11f1 和项目自带的 URP 17.6。菜单 `Tools > Coin > Build Linux Runtime Fracture Playground` 构建 Linux Player，默认场景为 `Assets/Playground/Playground.unity`，默认输出到 `Builds/Fracture/Fracture.x86_64`。编辑器已打开含破碎演示的场景时，工具使用当前场景。批处理可通过 `COIN_FRACTURE_SCENE` 指定实际要验收的场景资产路径。
 
 ```bash
+COIN_FRACTURE_SCENE=Assets/Playground/Playground.unity \
 "$UNITY_EDITOR" -batchmode -nographics -quit -projectPath "$PWD" \
   -executeMethod Coin.Playground.Fracture.Editor.FracturePlaygroundEditor.BuildLinux \
   -logFile "$PWD/Logs/FractureBuild.log"
@@ -28,13 +35,25 @@
   -fracture-verify "$PWD/Logs/FractureVerify" -logFile "$PWD/Logs/FracturePlayer.log"
 ```
 
-`-fracture-verify` 运行真实物理步和碰撞回调，关闭 VSync、解除帧率限制并输出检查结果、逐帧 CSV、冲量及分块 CSV。自动检查结束后，Player 以 0 或 1 退出。去掉该参数可用键盘操作。用 `-fracture-film` 代替可依次展示玻璃币、五币、厚试块及连续轻撞，便于单独录屏。
+`-fracture-verify` 在指定场景运行 10 ms 固定物理步和真实碰撞回调，关闭 VSync、解除帧率限制并输出检查结果、逐帧 CSV、冲量及分块 CSV。`checks.txt` 记录实测的场景路径、分辨率、质量级、URP 资产、渲染比例和所选相机的后处理等配置。画质以场景和工程实际设置为准。自动检查结束后，Player 以 0 或 1 退出。去掉该参数可用键盘操作。用 `-fracture-film` 代替可依次展示玻璃币、五币、厚试块及连续轻撞，便于单独录屏。
 
 - `frame_ms` 用相邻两帧的 Update 入口计时，包含期间的工作和等待。
 - `physics_ms_including_contacts` 统计本帧所有 10 ms 固定步的 `Physics.Simulate` 调用。0 个物理步的渲染帧记 0。碰撞回调的时间另列在 `contact_ms`，已计入物理耗时。
 - `geometry_ms` 统计切割、封口和尺寸检查，`spawn_and_cook_ms` 统计碎片对象、网格、PhysX 凸体、质量及速度的建立。通过 `ready_frame - impact_frame` 查启用延迟。之后的物理步用于观测碎片接触。详细接口见 [Physics.Simulate](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Physics.Simulate.html)。
 
+## 预制体接入自验
+
+临时实测场景为 `Assets/DEA570 Fracture Integration Fixture.unity`。在已有玻璃展示场景的副本放入破碎预制体，平移到 (7, 0, -3) 并绕 Y 轴转 90°，使用宿主唯一启用且标记为 `MainCamera` 的相机。该场景用于接入自验，DEA-571 固定场景另行记录。
+
+Linux Vulkan 1920 × 1080，Unity 6000.6.11f1，i9-12900H、RTX 3070 Ti Laptop。画质 PC，URP `PC_RPAsset`，Linear，Render Scale 1.0，单采样，HDR 开启，相机后处理及相机抗锯齿关闭，Depth Texture 和 Opaque Texture 开启。VSync 关闭，帧率不限，物理步 10 ms，每次 6 块、全场 40 块、每帧最多替换 2 个父体。
+
+单币、五币各 3 轮，共 1,273 帧。29 项内置检查通过。五币每轮 5 次同帧触发、共 30 块，碰撞体最晚在碰撞后第 2 帧就绪。最慢为第 3504 帧 14.7081 ms，其中物理 0.1985 ms、几何 5.0620 ms、碎块和凸体创建 3.8030 ms。无样本超过 16.67 ms。另用常规启动和宿主默认 20 ms 自动物理真实按下 `1`–`4`，四个场景均触发破碎，`2` 显示 5 次破碎、30 块。
+
+迁移前的独立 QA 在 `Runtime Fracture.unity` 采到一个 18.39 ms 的五币撞击帧。最终统一场景的光影、后处理和场景负载可能不同，DEA-570 以该固定场景构建的逐帧数据完成最终性能复核。
+
 ## 首次交付实测
+
+本节和后续复测表记录 DEA-570 对应版本及当时的场景、画质配置。统一场景的灯光和后处理已更新。
 
 运行时代码、场景与资源固定在 `d0cbc53411b04d8e7ef47bfa650f5103092f0077`。在 Arch Linux、i9-12900H、RTX 3070 Ti Laptop（NVIDIA 610.57.04）、Vulkan、1920 × 1080 的独立 Player 中启动两次，每次先跑行为检查，再交替跑三轮单币和三轮五币。计时期间未录屏。12 个压力窗口共 2,346 帧，均在 16.67 ms 内。单币每轮生成 6 块，最慢 8.57 ms。五币每轮同一渲染帧触发 5 次，生成 30 块，最慢 15.89 ms。触发当帧启用 12 块，随后两帧分别启用 12 块、6 块。这里的 60 FPS 结论适用于所测场景与参数。
 

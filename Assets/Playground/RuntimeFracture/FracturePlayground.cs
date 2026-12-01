@@ -17,7 +17,10 @@ namespace Coin.Playground.Fracture
         [SerializeField] private FractureWorld world;
         [SerializeField] private BreakableBody glassTemplate;
         [SerializeField] private BreakableBody ceramicTemplate;
+        [Tooltip("Leave empty to use the scene's active MainCamera.")]
         [SerializeField] private Camera benchCamera;
+        [Tooltip("Use the host scene's physics clock for keyboard-driven playback.")]
+        [SerializeField] private bool useScenePhysics;
         [SerializeField] private Material ramMaterial;
         [SerializeField] private PhysicsMaterial contactMaterial;
 
@@ -32,6 +35,7 @@ namespace Coin.Playground.Fracture
         private int totalBroken;
         private int totalShards;
         private SimulationMode priorSimulation;
+        private bool drivesPhysics;
         private Action launch;
         private int waitingFrames;
         private bool automatic;
@@ -43,16 +47,23 @@ namespace Coin.Playground.Fracture
         internal FractureEvidence Evidence { get; private set; }
         internal FractureWorld World => world;
         internal FractureMaterial GlassSettings => glassTemplate.Response;
+        internal Camera SceneCamera => benchCamera && benchCamera.isActiveAndEnabled ? benchCamera : Camera.main;
+        private bool BenchVisible => !benchCamera || benchCamera.isActiveAndEnabled;
 
         private void Start()
         {
-            priorSimulation = Physics.simulationMode;
-            Physics.simulationMode = SimulationMode.Script;
-            world.ImpactThresholdReached += OnImpact;
-            world.Completed += OnBreak;
             string[] args = Environment.GetCommandLineArgs();
             int benchmark = Array.IndexOf(args, "-fracture-verify");
             automatic = benchmark >= 0 || Array.IndexOf(args, "-fracture-film") >= 0;
+            drivesPhysics = !useScenePhysics || benchmark >= 0;
+            if (drivesPhysics)
+            {
+                priorSimulation = Physics.simulationMode;
+                Physics.simulationMode = SimulationMode.Script;
+            }
+
+            world.ImpactThresholdReached += OnImpact;
+            world.Completed += OnBreak;
             if (benchmark >= 0)
             {
                 if (benchmark + 1 >= args.Length)
@@ -77,7 +88,8 @@ namespace Coin.Playground.Fracture
 
         private void OnDestroy()
         {
-            Physics.simulationMode = priorSimulation;
+            if (drivesPhysics && Physics.simulationMode == SimulationMode.Script)
+                Physics.simulationMode = priorSimulation;
             if (world)
             {
                 world.ImpactThresholdReached -= OnImpact;
@@ -107,7 +119,7 @@ namespace Coin.Playground.Fracture
                 Evidence?.FinishFrame((now - frameTick) * 1000.0 / Stopwatch.Frequency);
             frameTick = now;
 
-            if (!automatic)
+            if (!automatic && BenchVisible)
                 HandleInput();
 
             if (launch != null && waitingFrames-- <= 0)
@@ -116,6 +128,9 @@ namespace Coin.Playground.Fracture
                 launch = null;
                 action();
             }
+
+            if (!drivesPhysics)
+                return;
 
             accumulatedTime = Mathf.Min(accumulatedTime + Time.deltaTime, 0.05f);
             physicsSteps = 0;
@@ -150,7 +165,7 @@ namespace Coin.Playground.Fracture
                 PreparePassive("03   CERAMIC BILLET", true, 0.15f, 13f);
             if (keyboard.digit4Key.wasPressedThisFrame)
                 StartCoroutine(DemoDamage());
-            if (keyboard.escapeKey.wasPressedThisFrame)
+            if (!useScenePhysics && keyboard.escapeKey.wasPressedThisFrame)
                 Application.Quit();
         }
 
@@ -163,6 +178,7 @@ namespace Coin.Playground.Fracture
                 Destroy(trial.gameObject);
             }
             trial = new GameObject("Current trial").transform;
+            trial.SetParent(transform, false);
             CaseName = label;
             launch = null;
             totalBroken = totalShards = 0;
@@ -187,7 +203,7 @@ namespace Coin.Playground.Fracture
                 {
                     Rigidbody rigid = item.GetComponent<Rigidbody>();
                     rigid.useGravity = true;
-                    rigid.linearVelocity = Vector3.forward * speed;
+                    rigid.linearVelocity = transform.forward * speed;
                 }
             };
             return bodies;
@@ -205,7 +221,7 @@ namespace Coin.Playground.Fracture
         internal Rigidbody Ram(BreakableBody target, float offset, float speed)
         {
             Rigidbody targetBody = target.GetComponent<Rigidbody>();
-            Vector3 point = targetBody.worldCenterOfMass + new Vector3(offset, 0, -1.15f);
+            Vector3 point = targetBody.worldCenterOfMass + transform.TransformDirection(new Vector3(offset, 0, -1.15f));
             var ram = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             ram.name = "Striker";
             ram.transform.SetParent(trial, false);
@@ -219,14 +235,14 @@ namespace Coin.Playground.Fracture
             rigid.useGravity = false;
             rigid.mass = 1.35f;
             rigid.collisionDetectionMode = CollisionDetectionMode.Discrete;
-            rigid.linearVelocity = Vector3.forward * speed;
+            rigid.linearVelocity = transform.forward * speed;
             return rigid;
         }
 
         private BreakableBody Spawn(bool ceramic, Vector3 point)
         {
             BreakableBody template = ceramic ? ceramicTemplate : glassTemplate;
-            BreakableBody result = Instantiate(template, point, Quaternion.identity, trial);
+            BreakableBody result = Instantiate(template, transform.TransformPoint(point), transform.rotation, trial);
             result.name = template.name;
             return result;
         }
@@ -237,20 +253,20 @@ namespace Coin.Playground.Fracture
             return Spawn(false, new Vector3(0, 0.53f, 0.27f));
         }
 
-        internal static IEnumerator TapWall(BreakableBody item, float x, float speed, float yaw = 0)
+        internal IEnumerator TapWall(BreakableBody item, float x, float speed, float yaw = 0)
         {
             if (!item)
                 yield break;
 
             Rigidbody rigid = item.GetComponent<Rigidbody>();
-            rigid.position = new Vector3(x, 0.53f, 0.12f);
-            rigid.rotation = Quaternion.Euler(0, yaw, 0);
+            rigid.position = transform.TransformPoint(new Vector3(x, 0.53f, 0.12f));
+            rigid.rotation = transform.rotation * Quaternion.Euler(0, yaw, 0);
             rigid.angularVelocity = Vector3.zero;
             rigid.linearVelocity = Vector3.zero;
             yield return new WaitForSeconds(0.035f);
             if (!rigid || !rigid.gameObject.activeInHierarchy)
                 yield break;
-            rigid.linearVelocity = Vector3.forward * speed;
+            rigid.linearVelocity = transform.forward * speed;
             yield return new WaitForSeconds(0.45f);
         }
 
@@ -281,6 +297,9 @@ namespace Coin.Playground.Fracture
 
         private void OnGUI()
         {
+            if (!BenchVisible)
+                return;
+
             if (titleStyle == null)
             {
                 titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 33, fontStyle = FontStyle.Bold };
@@ -301,16 +320,26 @@ namespace Coin.Playground.Fracture
             GUI.color = new Color(0.72f, 0.81f, 0.85f);
             GUI.Label(new Rect(76, 129, 1000, 33), $"Fractures  {totalBroken}      Generated  {totalShards}      Active  {world.ActiveFragments}", detailStyle);
             GUI.Label(new Rect(76, 1006, 1600, 35), "1  Single coin     2  Five coins     3  Ceramic impact     4  Repeated local hits", detailStyle);
+            DrawImpactMarkers();
+            GUI.matrix = oldMatrix;
+            GUI.color = oldColor;
+        }
+
+        private void DrawImpactMarkers()
+        {
+            Camera camera = SceneCamera;
+            if (!camera)
+                return;
+
             GUI.color = new Color(1f, 0.63f, 0.24f);
             for (int i = 0; i < impactPoints.Length; i++)
             {
                 if (impactTimes[i] <= Time.unscaledTime)
                     continue;
-                Vector3 point = benchCamera.WorldToScreenPoint(impactPoints[i]) * (1080f / Screen.height);
-                GUI.Label(new Rect(point.x - 20, 1080 - point.y - 25, 40, 50), "+", markerStyle);
+                Vector3 point = camera.WorldToScreenPoint(impactPoints[i]) * (1080f / Screen.height);
+                if (point.z > 0)
+                    GUI.Label(new Rect(point.x - 20, 1080 - point.y - 25, 40, 50), "+", markerStyle);
             }
-            GUI.matrix = oldMatrix;
-            GUI.color = oldColor;
         }
     }
 }
