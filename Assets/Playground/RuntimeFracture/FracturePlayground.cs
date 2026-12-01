@@ -48,6 +48,7 @@ namespace Coin.Playground.Fracture
         internal FractureWorld World => world;
         internal FractureMaterial GlassSettings => glassTemplate.Response;
         internal Camera SceneCamera => benchCamera && benchCamera.isActiveAndEnabled ? benchCamera : Camera.main;
+        private bool BenchVisible => !benchCamera || benchCamera.isActiveAndEnabled;
 
         private void Start()
         {
@@ -118,7 +119,7 @@ namespace Coin.Playground.Fracture
                 Evidence?.FinishFrame((now - frameTick) * 1000.0 / Stopwatch.Frequency);
             frameTick = now;
 
-            if (!automatic)
+            if (!automatic && BenchVisible)
                 HandleInput();
 
             if (launch != null && waitingFrames-- <= 0)
@@ -296,6 +297,9 @@ namespace Coin.Playground.Fracture
 
         private void OnGUI()
         {
+            if (!BenchVisible)
+                return;
+
             if (titleStyle == null)
             {
                 titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 33, fontStyle = FontStyle.Bold };

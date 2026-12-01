@@ -12,8 +12,7 @@ namespace Coin.Playground.Editor
 {
     internal static class WiredFrostedGlassCapture
     {
-        internal const string Folder = "Assets/Playground/WiredFrostedGlass";
-        internal const string ScenePath = Folder + "/Wired Frosted Glass.unity";
+        internal const string ScenePath = "Assets/Playground/Playground.unity";
         internal const string ShaderName = "Coin/Playground/Wired Frosted Glass";
 
         internal static readonly string[] CameraNames =
@@ -43,8 +42,7 @@ namespace Coin.Playground.Editor
             Scene scene = EditorSceneManager.OpenScene(ScenePath);
             ValidateGlassBindings(scene);
             Directory.CreateDirectory(folder);
-            Camera[] cameras = scene.GetRootGameObjects()
-                .Single(root => root.name == "Cameras")
+            Camera[] cameras = Gallery(scene).Find("Cameras")
                 .GetComponentsInChildren<Camera>(true);
 
             for (int i = 0; i < CameraNames.Length; i++)
@@ -71,11 +69,12 @@ namespace Coin.Playground.Editor
 
         private static void ValidateGlassBindings(Scene scene)
         {
-            Transform coins = scene.GetRootGameObjects().Single(root => root.name == "Glass coins").transform;
+            Transform coins = Gallery(scene).Find("Glass coins");
             foreach (Transform coin in coins)
             {
                 int slotCount = 0;
-                var renderers = coin.GetComponentsInChildren<MeshRenderer>();
+                var renderers = coin.GetComponentsInChildren<MeshRenderer>()
+                    .Where(renderer => renderer.shadowCastingMode != ShadowCastingMode.ShadowsOnly).ToArray();
                 foreach (MeshRenderer renderer in renderers)
                 {
                     Mesh mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
@@ -92,6 +91,11 @@ namespace Coin.Playground.Editor
 
                 Debug.Log($"Wired glass {coin.name}: {renderers.Length} renderers, {slotCount} glass slots.");
             }
+        }
+
+        private static Transform Gallery(Scene scene)
+        {
+            return scene.GetRootGameObjects().Single(root => root.name == "Glass gallery").transform;
         }
 
         private static void Capture(Camera camera, string path, int width, int height)
