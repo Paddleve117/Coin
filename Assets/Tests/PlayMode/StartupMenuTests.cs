@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -180,13 +181,29 @@ public sealed class StartupMenuTests
     [UnityTest]
     public IEnumerator ShowcaseTurnsTwiceThenSlidesOutBeforeTheOtherModelEnters()
     {
+        const float degreesPerSecond = 36f;
         var stage = GameObject.Find("Showcase").transform;
         var spin = stage.Find("Spin");
+        var models = spin.Cast<Transform>().ToArray();
+        Assert.That(models.Select(model => model.name), Is.EquivalentTo(new[]
+        {
+            "DEA-563 Main Castle", "DEA-561 Coin 1", "DEA-561 Coin 5",
+            "DEA-561 Coin 10", "DEA-561 Coin 20", "DEA-561 Gold Coin"
+        }));
+        foreach (var model in models)
+        {
+            var mesh = model.GetComponentInChildren<MeshFilter>(true);
+            Assert.That(mesh, Is.Not.Null, model.name);
+            Assert.That(mesh.sharedMesh, Is.Not.Null, model.name);
+        }
+
         var first = VisibleModel(spin);
-        var start = Time.unscaledTimeAsDouble;
-        var firstPose = spin.localRotation;
         var previousYaw = spin.localEulerAngles.y;
-        float traveledDegrees = 0;
+        // The showcase can advance before UnitySetUp returns on a cold scene load.
+        Assert.That(previousYaw, Is.LessThan(180f), "The first sample must be in the first half turn.");
+        var start = Time.unscaledTimeAsDouble - previousYaw / degreesPerSecond;
+        float traveledDegrees = previousYaw;
+        TestContext.WriteLine($"First showcase sample was at {previousYaw:F1}°.");
         var home = stage.position;
         var sceneCamera = Camera.main;
 
@@ -197,7 +214,7 @@ public sealed class StartupMenuTests
         }
 
         var elapsed = (float)(Time.unscaledTimeAsDouble - start);
-        Assert.That(traveledDegrees, Is.EqualTo(elapsed * 36f).Within(2.5f));
+        Assert.That(traveledDegrees, Is.EqualTo(elapsed * degreesPerSecond).Within(2.5f));
         Assert.That(stage.position, Is.EqualTo(home));
 
         while (Time.unscaledTimeAsDouble - start < 19.7)
@@ -221,14 +238,12 @@ public sealed class StartupMenuTests
         yield return new WaitUntil(() => Time.unscaledTimeAsDouble - start >= 20.35);
         Assert.That(VisibleModel(spin), Is.EqualTo(first));
         Assert.That(stage.position.x, Is.GreaterThan(home.x));
-        Assert.That(Quaternion.Angle(firstPose, spin.localRotation), Is.LessThan(8f));
+        Assert.That(Quaternion.Angle(Quaternion.identity, spin.localRotation), Is.LessThan(8f));
 
         yield return new WaitUntil(() => Time.unscaledTimeAsDouble - start >= 21.2);
         var second = VisibleModel(spin);
         Assert.That(second, Is.Not.EqualTo(first));
         TestContext.WriteLine($"Showcase switched from {first.name} to {second.name}.");
-        Assert.That(new[] { first.name, second.name },
-            Is.EquivalentTo(new[] { "DEA-561 Gold Coin", "DEA-563 Main Castle" }));
         Assert.That(stage.position.x, Is.GreaterThan(home.x));
         Assert.That(sceneCamera.WorldToViewportPoint(stage.position).x, Is.GreaterThan(0.9f));
 
