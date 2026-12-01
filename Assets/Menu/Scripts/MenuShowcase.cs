@@ -11,13 +11,49 @@ namespace Coin.Menu
         private const float DesignAspect = 1490f / 824f;
         private const float DesignOrthoSize = 5f;
         private const float TravelClearance = 5f;
+        private static readonly Vector2 StartupCenter = new(0.71f, 0.575f);
+        private static readonly Vector2 LobbyCenter = new(0.95f, 0.86f);
 
         [SerializeField] private Camera showcaseCamera;
         [SerializeField] private Transform spin;
         [SerializeField] private GameObject[] models;
+        [SerializeField] private GameObject castle;
 
         private int currentIndex;
         private double cycleStart;
+        private double renderedElapsed;
+        private float renderedTravel;
+        private Vector3 startupScale;
+        private bool lobbyOwnsPose;
+        private float lobbyBlend;
+        private Quaternion capturedRotation;
+        private Quaternion lobbyRotation;
+
+        internal void TakeOver()
+        {
+            if (!isActiveAndEnabled)
+                return;
+
+            // Retain the last rendered pose, even if the carousel was about to swap.
+            capturedRotation = spin.localRotation;
+            lobbyRotation = models[currentIndex] == castle
+                ? Quaternion.identity
+                : Quaternion.Euler(27f, 32f, 4f);
+            lobbyBlend = 0f;
+            lobbyOwnsPose = true;
+        }
+
+        internal void SetLobbyBlend(float blend) => lobbyBlend = blend;
+
+        internal void ResumeCarousel()
+        {
+            if (!lobbyOwnsPose)
+                return;
+
+            cycleStart = Time.unscaledTimeAsDouble - renderedElapsed;
+            transform.localScale = startupScale;
+            lobbyOwnsPose = false;
+        }
 
         private void Start()
         {
@@ -27,6 +63,8 @@ namespace Coin.Menu
                 return;
             }
 
+            startupScale = transform.localScale;
+            renderedElapsed = SlideSeconds;
             currentIndex = Random.Range(0, models.Length);
             for (int i = 0; i < models.Length; i++)
                 models[i].SetActive(i == currentIndex);
@@ -37,10 +75,17 @@ namespace Coin.Menu
 
         private void LateUpdate()
         {
+            if (lobbyOwnsPose)
+            {
+                UpdateLobbyPose();
+                return;
+            }
+
             double elapsed = Time.unscaledTimeAsDouble - cycleStart;
 
             if (models.Length == 1)
             {
+                renderedElapsed = elapsed;
                 UpdatePose((float)((elapsed - SlideSeconds) % SecondsPerTurn), 0);
                 return;
             }
@@ -60,6 +105,7 @@ namespace Coin.Menu
             else if (elapsed > SlideSeconds + HoldSeconds)
                 travel = Mathf.SmoothStep(0, 1, (float)((elapsed - SlideSeconds - HoldSeconds) / SlideSeconds));
 
+            renderedElapsed = elapsed;
             UpdatePose(spinTime, travel);
         }
 
@@ -73,19 +119,43 @@ namespace Coin.Menu
 
         private void UpdatePose(float spinTime, float travel)
         {
-            float aspect = showcaseCamera.aspect;
-            showcaseCamera.orthographicSize = DesignOrthoSize * Mathf.Max(1, DesignAspect / aspect);
-
-            float designWidth = Mathf.Min(1, DesignAspect / aspect);
-            float designHeight = Mathf.Min(1, aspect / DesignAspect);
-            var center = showcaseCamera.ViewportToWorldPoint(
-                new Vector3(0.5f + 0.21f * designWidth, 0.5f + 0.075f * designHeight, 20));
-            float rightEdge = showcaseCamera.ViewportToWorldPoint(new Vector3(1, 0.5f, 20)).x;
-            center.x = Mathf.Lerp(center.x, rightEdge + TravelClearance, travel);
-            transform.position = center;
-
+            renderedTravel = travel;
+            ConfigureProjection();
+            transform.position = CarouselPosition(travel);
             float degrees = Mathf.Repeat(spinTime * (360f / (float)SecondsPerTurn), 360f);
             spin.localRotation = Quaternion.Euler(0, degrees, 0);
+        }
+
+        private void UpdateLobbyPose()
+        {
+            ConfigureProjection();
+            Vector3 origin = CarouselPosition(renderedTravel);
+            Vector3 corner = DesignPoint(LobbyCenter);
+            float relativeScale = models[currentIndex] == castle ? 0.40f : 0.49f;
+            transform.position = Vector3.Lerp(origin, corner, lobbyBlend);
+            transform.localScale = startupScale * Mathf.Lerp(1f, relativeScale, lobbyBlend);
+            spin.localRotation = Quaternion.Slerp(capturedRotation, lobbyRotation, lobbyBlend);
+        }
+
+        private void ConfigureProjection()
+        {
+            showcaseCamera.orthographicSize = DesignOrthoSize * Mathf.Max(1, DesignAspect / showcaseCamera.aspect);
+        }
+
+        private Vector3 CarouselPosition(float travel)
+        {
+            Vector3 center = DesignPoint(StartupCenter);
+            float rightEdge = showcaseCamera.ViewportToWorldPoint(new Vector3(1, 0.5f, 20)).x;
+            center.x = Mathf.Lerp(center.x, rightEdge + TravelClearance, travel);
+            return center;
+        }
+
+        private Vector3 DesignPoint(Vector2 point)
+        {
+            float aspect = showcaseCamera.aspect;
+            var design = new Vector2(Mathf.Min(1, DesignAspect / aspect), Mathf.Min(1, aspect / DesignAspect));
+            Vector2 viewport = Vector2.one * 0.5f + Vector2.Scale(point - Vector2.one * 0.5f, design);
+            return showcaseCamera.ViewportToWorldPoint(new Vector3(viewport.x, viewport.y, 20));
         }
     }
 }

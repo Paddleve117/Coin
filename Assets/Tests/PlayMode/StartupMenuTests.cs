@@ -98,36 +98,46 @@ public sealed class StartupMenuTests
                 AssertFocus(options, i);
                 yield return Press(keyboard, Key.Enter);
                 Assert.That(activations[i], Is.EqualTo(1));
+                if (i == 1)
+                {
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var back = GameObject.Find("Back").GetComponent<Selectable>();
+                    var backRect = (RectTransform)back.transform;
+                    yield return Click(mouse, RectTransformUtility.WorldToScreenPoint(null,
+                        backRect.TransformPoint(backRect.rect.center)));
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(options[i].gameObject));
+                }
             }
 
-            var multiplayerCenter = RectTransformUtility.WorldToScreenPoint(null, options[1].transform.position);
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = multiplayerCenter, buttons = 1 });
+            var settingsCenter = RectTransformUtility.WorldToScreenPoint(null, options[2].transform.position);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = settingsCenter, buttons = 1 });
             yield return null;
             yield return new WaitForSecondsRealtime(0.08f);
-            AssertPressed(options[1]);
-            Assert.That(activations[1], Is.EqualTo(1));
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = multiplayerCenter });
+            AssertPressed(options[2]);
+            Assert.That(activations[2], Is.EqualTo(1));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = settingsCenter });
             yield return null;
-            Assert.That(activations[1], Is.EqualTo(2));
+            Assert.That(activations[2], Is.EqualTo(2));
             yield return new WaitForSecondsRealtime(0.12f);
-            AssertReleased(options[1]);
-            AssertHighlight(options, 1);
+            AssertReleased(options[2]);
+            AssertHighlight(options, 2);
 
             InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.DpadDown));
             yield return null;
             InputSystem.QueueStateEvent(gamepad, new GamepadState());
             yield return null;
-            AssertFocus(options, 2);
+            AssertFocus(options, 3);
             InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.South));
             yield return null;
             yield return new WaitForSecondsRealtime(0.08f);
-            AssertPressed(options[2]);
-            Assert.That(activations[2], Is.EqualTo(2));
+            AssertPressed(options[3]);
+            Assert.That(activations[3], Is.EqualTo(2));
             InputSystem.QueueStateEvent(gamepad, new GamepadState());
             yield return null;
             yield return new WaitForSecondsRealtime(0.12f);
-            AssertReleased(options[2]);
-            AssertFocus(options, 2);
+            AssertReleased(options[3]);
+            AssertFocus(options, 3);
             Assert.That(SceneManager.GetActiveScene().buildIndex, Is.Zero);
         }
         finally
@@ -148,9 +158,11 @@ public sealed class StartupMenuTests
         yield return null;
     }
 
-    private static IEnumerator Click(Mouse mouse, Selectable option)
+    private static IEnumerator Click(Mouse mouse, Selectable option) =>
+        Click(mouse, RectTransformUtility.WorldToScreenPoint(null, option.transform.position));
+
+    private static IEnumerator Click(Mouse mouse, Vector2 center)
     {
-        var center = RectTransformUtility.WorldToScreenPoint(null, option.transform.position);
         InputSystem.QueueStateEvent(mouse, new MouseState { position = center, buttons = 1 });
         yield return null;
         InputSystem.QueueStateEvent(mouse, new MouseState { position = center });

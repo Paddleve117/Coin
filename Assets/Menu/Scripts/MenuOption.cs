@@ -13,8 +13,6 @@ namespace Coin.Menu
         IMoveHandler, ISubmitHandler
     {
         private const float PressDuration = 0.06f;
-        private const float ReleaseDuration = 0.10f;
-        private const float PressedScale = 0.965f;
 
         [SerializeField] private MenuNavigation menu;
         [SerializeField] private Image highlight;
@@ -30,7 +28,19 @@ namespace Coin.Menu
         private int? pressedPointer;
         private InputAction pressedSubmit;
         private float pressUntil;
-        private float pressProgress;
+        private MenuScaleMotion motion;
+
+        internal void Configure(MenuNavigation navigation, Image background, Image indicator, Text title,
+            Font boldFont, Color normalColor, Color highlightedColor)
+        {
+            menu = navigation;
+            highlight = background;
+            arrow = indicator;
+            label = title;
+            highlightedFont = boldFont;
+            normalText = normalColor;
+            highlightedText = highlightedColor;
+        }
 
         private void Awake()
         {
@@ -44,9 +54,17 @@ namespace Coin.Menu
 
         public void OnPointerMove(PointerEventData eventData) => menu.Hover(this);
 
-        public void OnPointerExit(PointerEventData eventData) => menu.Unhover(this);
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            menu.Unhover(this);
+            if (pressedPointer == eventData.pointerId)
+            {
+                pressedPointer = null;
+                pressUntil = 0;
+            }
+        }
 
-        public void OnSelect(BaseEventData eventData) => menu.Focus(this);
+        public void OnSelect(BaseEventData eventData) => menu.Focus(this, eventData is AxisEventData);
 
         public void OnDeselect(BaseEventData eventData) => menu.Unfocus(this);
 
@@ -90,21 +108,22 @@ namespace Coin.Menu
                 pressedSubmit = null;
 
             bool pressed = pressedPointer.HasValue || pressedSubmit != null || Time.unscaledTime < pressUntil;
-            float duration = pressed ? PressDuration : ReleaseDuration;
-            float next = Mathf.MoveTowards(pressProgress, pressed ? 1f : 0f, Time.unscaledDeltaTime / duration);
-            if (next == pressProgress)
-                return;
-
-            pressProgress = next;
-            highlight.rectTransform.localScale = normalHighlightScale * Mathf.SmoothStep(1f, PressedScale, next);
+            float scale = motion.Sample(false, pressed, 1f, Time.unscaledDeltaTime);
+            highlight.rectTransform.localScale = normalHighlightScale * scale;
         }
 
         private void OnDisable()
         {
+            if (menu != null)
+            {
+                menu.Unhover(this);
+                menu.Unfocus(this);
+            }
+
             pressedPointer = null;
             pressedSubmit = null;
             pressUntil = 0f;
-            pressProgress = 0f;
+            motion = default;
             highlight.rectTransform.localScale = normalHighlightScale;
         }
 

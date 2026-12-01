@@ -1896,6 +1896,7 @@ MonoBehaviour:
   - {fileID: 1991282311}
   - {fileID: 1001104656}
   - {fileID: 834565631}
+  castle: {fileID: 749298561}
 --- !u!4 &1022168080
 Transform:
   m_ObjectHideFlags: 0
@@ -2132,6 +2133,7 @@ GameObject:
   - component: {fileID: 1064180433}
   - component: {fileID: 1064180432}
   - component: {fileID: 1064180431}
+  - component: {fileID: 1200568001}
   m_Layer: 0
   m_Name: Startup Menu
   m_TagString: Untagged
@@ -2152,6 +2154,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1951434637}
+  - {fileID: 1200568004}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3340,6 +3343,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1951434637}
   - component: {fileID: 1951434636}
+  - component: {fileID: 1200568002}
   m_Layer: 0
   m_Name: Reference Layout
   m_TagString: Untagged
@@ -3618,6 +3622,101 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1200568001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1064180429}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78a44a07ec934a4aaaad2103baa099f5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coin.Menu.MenuPages
+  startup: {fileID: 1200568002}
+  multiplayer: {fileID: 922388095}
+  lobby: {fileID: 1200568006}
+  showcase: {fileID: 1022168079}
+  showcaseShadow: {fileID: 1024939607}
+--- !u!225 &1200568002
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1951434635}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!1 &1200568003
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1200568004}
+  - component: {fileID: 1200568005}
+  - component: {fileID: 1200568006}
+  m_Layer: 0
+  m_Name: Multiplayer Lobby
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1200568004
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200568003}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1064180430}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 1490, y: 824}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!225 &1200568005
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200568003}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
+--- !u!114 &1200568006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200568003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9588faaecdd4417dafbaeb4fc21e5b76, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coin.Menu.MultiplayerLobby
+  bodyFont: {fileID: 12800000, guid: 93a1cdd2479a6811a9dfb9ba2e76d11d, type: 3}
+  boldFont: {fileID: 12800000, guid: d8807824620e7630fa98ceed833b5675, type: 3}
+  displayFont: {fileID: 12800000, guid: 8f745da0ab19c252a9fee2aaba97dc2e, type: 3}
+  roundedPanel: {fileID: 21300000, guid: 705552df8ab046962a2f490b931cb039, type: 3}
+  menuArrow: {fileID: 21300000, guid: aa3061eef9c61bf1bb50209c0991073a, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

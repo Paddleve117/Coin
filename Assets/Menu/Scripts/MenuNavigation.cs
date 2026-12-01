@@ -9,9 +9,15 @@ namespace Coin.Menu
         private MenuOption highlighted;
         private bool showNavigationFocus;
 
-        internal void Focus(MenuOption option)
+        internal void Focus(MenuOption option, bool fromNavigation)
         {
             focused = option;
+            if (fromNavigation)
+            {
+                showNavigationFocus = true;
+                hovered = null;
+            }
+
             RefreshHighlight();
         }
 
