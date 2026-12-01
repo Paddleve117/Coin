@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Coin.Playground.Fracture
 {
@@ -190,7 +191,7 @@ namespace Coin.Playground.Fracture
             for (int i = 0; i < yaw.Length && item; i++)
             {
                 int sampleCount = item.SampledImpacts;
-                yield return FracturePlayground.TapWall(item, 0, 2.10f, yaw[i]);
+                yield return demo.TapWall(item, 0, 2.10f, yaw[i]);
                 if (results.Count > 0)
                 {
                     firstBreak = i + 1;
@@ -233,8 +234,8 @@ namespace Coin.Playground.Fracture
 
             largest.useGravity = false;
             largest.linearVelocity = largest.angularVelocity = Vector3.zero;
-            largest.rotation = Quaternion.identity;
-            largest.position = new Vector3(0, 1.30f, -0.20f);
+            largest.rotation = demo.transform.rotation;
+            largest.position = demo.transform.TransformPoint(new Vector3(0, 1.30f, -0.20f));
             Physics.SyncTransforms();
             demo.Ram(largest.GetComponent<BreakableBody>(), 0, 37f);
             yield return new WaitForSecondsRealtime(0.45f);
@@ -338,6 +339,20 @@ namespace Coin.Playground.Fracture
             pass &= condition;
         }
 
+        private string DescribeRenderConfig()
+        {
+            Camera camera = demo.SceneCamera;
+            string view = camera ? $"camera={camera.name} cameraHDR={camera.allowHDR}" : "camera=none";
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp))
+                return view;
+
+            string pipeline = FormattableString.Invariant(
+                $"urp={urp.name} renderScale={urp.renderScale} msaa={urp.msaaSampleCount} pipelineHDR={urp.supportsHDR} shadowDistance={urp.shadowDistance}");
+            if (camera && camera.TryGetComponent<UniversalAdditionalCameraData>(out var data))
+                view += $" renderer={data.scriptableRenderer.GetType().Name} postProcessing={data.renderPostProcessing} antialiasing={data.antialiasing} depthTexture={data.requiresDepthTexture} opaqueTexture={data.requiresColorTexture} volumeMask={data.volumeLayerMask.value}";
+            return pipeline + " " + view;
+        }
+
         private void WriteFiles()
         {
             FractureMaterial settings = demo.GlassSettings;
@@ -345,7 +360,9 @@ namespace Coin.Playground.Fracture
             {
                 FormattableString.Invariant($"fixed_step_s={FracturePlayground.Step} active_cap={demo.World.MaxActiveFragments} replacements_per_frame={demo.World.ReplacementsPerFrame} fragments_per_impact={settings.maxFragmentsPerImpact}"),
                 FormattableString.Invariant($"min_size_m={settings.minimumFragmentSize} impulse_threshold_Ns={settings.impulseToBreak} damage_min_Ns={settings.minimumDamageImpulse} damage_per_impulse={settings.accumulatedDamagePerImpulse} damage_radius_m={settings.damageRadius} damage_decay_Ns_per_s={settings.damageDecayPerSecond} max_count_severity={settings.fullFragmentCountAtSeverity} spread_m_s={settings.separationSpeed}"),
-                $"screen={Screen.width}x{Screen.height} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} vSync={QualitySettings.vSyncCount} targetFrameRate={Application.targetFrameRate} gpu={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType} cpu={SystemInfo.processorType}"
+                $"screen={Screen.width}x{Screen.height} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} vSync={QualitySettings.vSyncCount} targetFrameRate={Application.targetFrameRate} gpu={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType} cpu={SystemInfo.processorType}",
+                $"scene={demo.gameObject.scene.path} colorSpace={QualitySettings.activeColorSpace} activeCameras={Camera.allCamerasCount}",
+                DescribeRenderConfig()
             };
             File.WriteAllText(Path.Combine(directory, "checks.txt"), string.Join("\n", config) + "\n" + string.Join("\n", checks) + "\n");
             using var writer = new StreamWriter(Path.Combine(directory, "frames.csv"));
