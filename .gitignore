@@ -124,16 +124,16 @@ InitTestScene*.unity*
 !/Assets/Playground/DisplayProps/Source~/HonedGranite/README.md
 !/Assets/Playground/DisplayProps/Source~/README.md
 
-# QA evidence belongs on the corresponding Multica issue.
-/[Aa][Rr][Tt][Ii][Ff][Aa][Cc][Tt][Ss]/
-/[Ee][Vv][Ii][Dd][Ee][Nn][Cc][Ee]/
-/[Ll][Oo][Gg][Ss]/
-/[Qq][Aa]-[Ee][Vv][Ii][Dd][Ee][Nn][Cc][Ee]/
-/[Rr][Ee][Cc][Oo][Rr][Dd][Ii][Nn][Gg][Ss]/
-/[Rr][Ee][Pp][Oo][Rr][Tt][Ss]/
-/[Ss][Cc][Rr][Ee][Ee][Nn][Ss][Hh][Oo][Tt][Ss]/
-/[Tt][Ee][Ss][Tt]-[Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
-/[Tt][Ee][Ss][Tt][Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
+# QA evidence belongs on the corresponding Multica issue. Ignore these directories at any depth.
+[Aa][Rr][Tt][Ii][Ff][Aa][Cc][Tt][Ss]/
+[Ee][Vv][Ii][Dd][Ee][Nn][Cc][Ee]/
+[Ll][Oo][Gg][Ss]/
+[Qq][Aa]-[Ee][Vv][Ii][Dd][Ee][Nn][Cc][Ee]/
+[Rr][Ee][Cc][Oo][Rr][Dd][Ii][Nn][Gg][Ss]/
+[Rr][Ee][Pp][Oo][Rr][Tt][Ss]/
+[Ss][Cc][Rr][Ee][Ee][Nn][Ss][Hh][Oo][Tt][Ss]/
+[Tt][Ee][Ss][Tt]-[Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
+[Tt][Ee][Ss][Tt][Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
 *.[Ll][Oo][Gg]
 *.[Jj][Uu][Nn][Ii][Tt]
 *.[Nn][Uu][Nn][Ii][Tt]

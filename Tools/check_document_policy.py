@@ -40,16 +40,16 @@ EVIDENCE_FILES = {
 
 def policy_violation(path):
     normalized = path.lower()
-    directory, separator, _ = normalized.partition("/")
-    filename = normalized.rsplit("/", 1)[-1].removesuffix(".meta")
+    *directories, basename = normalized.split("/")
+    filename = basename.removesuffix(".meta")
     if (
-        (separator and directory in EVIDENCE_DIRECTORIES)
+        not EVIDENCE_DIRECTORIES.isdisjoint(directories)
         or filename.endswith(EVIDENCE_SUFFIXES)
         or filename in EVIDENCE_FILES
     ):
         return "Attach QA evidence to the Multica issue."
     if (
-        (separator and directory == "docs")
+        normalized.startswith("docs/")
         or normalized == "docs.meta"
         or (filename.endswith(DOC_SUFFIXES) and path not in ALLOWED_DOCS)
     ):
