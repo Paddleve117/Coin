@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Coin.Menu
 {
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class LobbyIcon : MaskableGraphic
     {
         internal enum Shape { Search, Refresh, Lock, Chevron, Dot }

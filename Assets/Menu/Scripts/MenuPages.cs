@@ -87,6 +87,8 @@ namespace Coin.Menu
                 startup.gameObject.SetActive(false);
                 MenuMotion.EnableInput(lobbyPage, true);
                 EventSystem.current.SetSelectedGameObject(lobby.FirstOption.gameObject);
+                if (Lan.CoinTrialDiagnostics.LobbyUi)
+                    Debug.Log("[LAN UI] browser ready");
             }
             else
             {

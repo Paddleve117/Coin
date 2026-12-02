@@ -52,17 +52,35 @@ public sealed class MultiplayerMenuTests
         yield return Click(Point(Find<Button>("Multiplayer")));
         yield return new WaitForSecondsRealtime(0.9f);
         Assert.That(GameObject.Find("Multiplayer Lobby"), Is.Not.Null, "Multiplayer opens the lobby in Menu.");
+        string expectedRoom = System.Environment.GetEnvironmentVariable("COIN_MENU_TEST_ROOM");
+        if (expectedRoom != null)
+            yield return CheckRoomFixture(expectedRoom);
 
         foreach (var title in new[] { Find<Text>("Title First Line"), Find<Text>("Title Second Line") })
             foreach (char character in title.text)
                 Assert.That(title.font.HasCharacter(character), Is.True, $"Missing headline glyph {character}");
 
         var refresh = Find<Button>("Refresh");
-        var join = Find<Button>("Join Server");
+        Assert.That(GameObject.Find("Join Server"), Is.Null);
         var direct = Find<Button>("Direct Connect");
         var create = Find<Button>("Create Server");
-        foreach (var control in new[] { refresh, join, direct, create })
-            yield return CheckControl(control, Point(control), Point(control));
+        yield return CheckControl(refresh, Point(refresh), Point(refresh));
+        yield return Click(Point(direct));
+        Assert.That(GameObject.Find("Direct Dialog"), Is.Not.Null);
+        Assert.That(direct.IsInteractable(), Is.False);
+        var address = Find<InputField>("Server Address");
+        address.text = "300.2.3.4:0";
+        yield return Click(Point(Find<Button>("Join Address")));
+        Assert.That(Find<Text>("Address Error").text, Does.Contain("IPv4"));
+        yield return Click(Point(Find<Button>("Cancel")));
+        Assert.That(direct.IsInteractable(), Is.True);
+
+        yield return Click(Point(create));
+        Assert.That(Find<Text>("Capacity").text, Is.EqualTo("4"));
+        Assert.That(GameObject.Find("Create Password"), Is.Null);
+        yield return Click(Point(Find<Button>("Lock Room")));
+        Assert.That(Find<InputField>("Create Password").contentType, Is.EqualTo(InputField.ContentType.Password));
+        yield return Click(Point(Find<Button>("Cancel")));
 
         var lan = Find<Button>("LAN");
         var back = Find<Button>("Back");
@@ -82,24 +100,6 @@ public sealed class MultiplayerMenuTests
         }
 
         yield return Click(Point(lan));
-        Assert.That(Find<Text>("Feedback").text, Does.Contain("局域网"));
-
-        for (int i = 1; i <= 4; i++)
-        {
-            var row = Find<Button>($"Room {i}");
-            var roomName = row.transform.Find("Visual/Name").GetComponent<Text>();
-            foreach (char character in roomName.text)
-                Assert.That(roomName.font.HasCharacter(character), Is.True, $"Missing room glyph {character}");
-
-            var name = Point(roomName);
-            var joinArea = Point(row.transform.Find("Visual/Join").GetComponent<Text>());
-            var gap = Point(row, new Vector2(0.57f, 0.5f));
-            yield return CheckControl(row, name, gap);
-            yield return Click(joinArea);
-            Assert.That(Find<Text>("Feedback").text,
-                Does.Contain(row.transform.Find("Visual/Name").GetComponent<Text>().text), row.name);
-        }
-
         var search = Find<InputField>("Search");
         yield return Click(Point(search));
         Assert.That(search.isFocused, Is.True);
@@ -107,15 +107,60 @@ public sealed class MultiplayerMenuTests
         foreach (char character in "Dev")
             search.ProcessEvent(new Event { type = EventType.KeyDown, character = character });
         yield return null;
-        Assert.That(Find<Text>("Server Count").text, Does.Contain("1"));
-        Assert.That(GameObject.Find("Room 1"), Is.Null);
-        Assert.That(GameObject.Find("Room 3"), Is.Not.Null);
+        Assert.That(search.text, Is.EqualTo("Dev"));
         yield return Click(Point(refresh));
-        Assert.That(Find<Text>("Server Count").text, Does.Contain("1"));
+        Assert.That(search.text, Is.EqualTo("Dev"));
+        if (expectedRoom != null)
+        {
+            Assert.That(GameObject.Find("Empty List"), Is.Not.Null, "The search excludes the fixture.");
+            search.text = "";
+            yield return CheckRoomFixture(expectedRoom);
+        }
         yield return Click(Point(back));
         yield return new WaitForSecondsRealtime(0.9f);
         Assert.That(GameObject.Find("Multiplayer Lobby"), Is.Null);
         Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(Find<Button>("Multiplayer").gameObject));
+    }
+
+    private static IEnumerator CheckRoomFixture(string expectedRoom)
+    {
+        var rooms = Find<RectTransform>("Rooms");
+        if (expectedRoom == "empty")
+        {
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.That(rooms.Cast<Transform>().Any(row => row.gameObject.activeInHierarchy), Is.False);
+            Assert.That(GameObject.Find("Empty List"), Is.Not.Null);
+            yield break;
+        }
+
+        Transform room = null;
+        double deadline = Time.realtimeSinceStartupAsDouble + 8;
+        yield return new WaitUntil(() =>
+        {
+            room = rooms.Cast<Transform>().FirstOrDefault(row => row.gameObject.activeInHierarchy &&
+                row.Find("Visual/Name").GetComponent<Text>().text == expectedRoom);
+            return room != null || Time.realtimeSinceStartupAsDouble >= deadline;
+        });
+        Assert.That(room, Is.Not.Null, "The external locked room must be discovered.");
+
+        var icons = new[] { "Lock", "Status Dot", "Join Arrow" }
+            .Select(name => room.Find("Visual/" + name).GetComponent<CanvasRenderer>()).ToArray();
+        Canvas.ForceUpdateCanvases();
+        Assert.That(icons.All(icon => icon != null && !icon.cull), Is.True, "All icons render within the viewport.");
+        var rowRect = (RectTransform)room;
+        Vector2 initialPosition = rowRect.anchoredPosition;
+        try
+        {
+            rowRect.anchoredPosition += Vector2.down * rooms.rect.height;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(icons.All(icon => icon.cull), Is.True, "The viewport clips all icons outside its bounds.");
+        }
+        finally
+        {
+            rowRect.anchoredPosition = initialPosition;
+            Canvas.ForceUpdateCanvases();
+        }
+        Assert.That(icons.All(icon => !icon.cull), Is.True, "All icons render again after moving back into view.");
     }
 
     private IEnumerator SeeModelTransition(int initialModel, string modelName, bool duringExit = false)
