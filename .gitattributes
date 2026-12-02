@@ -70,7 +70,7 @@ Assets/Plugins/**           linguist-generated
 Packages/packages-lock.json linguist-generated
 
 # Git LFS: list only individual paths whose content exceeds 104857600 bytes.
-# See Docs/GitLfs.md for staging and pre-push checks.
+# See README.md for the Multica knowledge base and its Git LFS guide.
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
