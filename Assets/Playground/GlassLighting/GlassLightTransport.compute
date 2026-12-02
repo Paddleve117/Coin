@@ -1,0 +1,230 @@
+#pragma kernel ClearTransport
+#pragma kernel TraceTransport
+#pragma kernel ResolveTransport
+
+RWStructuredBuffer<int> _TransportSum;
+RWTexture2D<float2> _Transport;
+int _Resolution;
+float4 _Footprint; // world XZ min, size
+float4 _DiskOptics; // radius, half thickness, IOR, bevel
+float4x4 _DiskToWorld;
+float4x4 _WorldToDisk;
+float3 _LightPosition;
+float _ReceiverHeight;
+
+static const float HitOffset = 0.0001;
+static const float AccumulatorScale = 65536.0;
+
+[numthreads(8, 8, 1)]
+void ClearTransport(uint3 dispatchThread : SV_DispatchThreadID)
+{
+    uint2 id = dispatchThread.xy;
+    _TransportSum[id.y * _Resolution + id.x] = 0;
+}
+
+struct HullHits
+{
+    float entry;
+    float exit;
+    float3 front;
+    float3 back;
+};
+
+float RadiusAt(float z)
+{
+    return _DiskOptics.x - max(0, abs(z) - (_DiskOptics.y - _DiskOptics.w));
+}
+
+void RecordHit(inout HullHits hits, float distance, float3 normal, float3 direction)
+{
+    if (dot(normal, direction) < 0)
+    {
+        if (distance < hits.entry)
+        {
+            hits.entry = distance;
+            hits.front = normal;
+        }
+    }
+    else if (distance > hits.exit)
+    {
+        hits.exit = distance;
+        hits.back = normal;
+    }
+}
+
+// Solves a*t*t + 2*b*t + c. The alternate root expression avoids cancellation.
+bool Solve(float a, float b, float c, out float2 roots)
+{
+    roots = 0;
+    if (abs(a) < 0.000001)
+    {
+        if (abs(b) < 0.000001)
+            return false;
+        roots = -c / (2 * b);
+        return true;
+    }
+    float discriminant = b * b - a * c;
+    if (discriminant < 0)
+        return false;
+    float q = -b - (b >= 0 ? 1 : -1) * sqrt(discriminant);
+    roots = abs(q) > 0.000001 ? float2(q / a, c / q) : (-b / a).xx;
+    return true;
+}
+
+void SideHit(inout HullHits hits, float3 origin, float3 direction, float distance, float side)
+{
+    float3 position = origin + direction * distance;
+    float shoulder = _DiskOptics.y - _DiskOptics.w;
+    const float seam = 0.000005;
+    bool onBand = side == 0 ? abs(position.z) <= shoulder + seam :
+        position.z * side >= shoulder - seam && abs(position.z) <= _DiskOptics.y + seam;
+    if (onBand)
+        RecordHit(hits, distance, normalize(float3(normalize(position.xy), side)), direction);
+}
+
+// The reference disk has flat faces, a cylindrical reed envelope and 45-degree bevels.
+// Use round bands so highlights do not jump between polygon sides during rotation.
+bool IntersectDisk(float3 origin, float3 direction, out HullHits hits)
+{
+    hits = (HullHits)0;
+    hits.entry = 1e10;
+    hits.exit = -1e10;
+    float3 closest = origin - direction * dot(origin, direction);
+    if (dot(closest, closest) > dot(_DiskOptics.xy, _DiskOptics.xy))
+        return false;
+
+    float a = dot(direction.xy, direction.xy);
+    float b = dot(origin.xy, direction.xy);
+    float c = dot(origin.xy, origin.xy);
+    float2 roots;
+    if (a > 0.000001 && Solve(a, b, c - _DiskOptics.x * _DiskOptics.x, roots))
+    {
+        SideHit(hits, origin, direction, roots.x, 0);
+        SideHit(hits, origin, direction, roots.y, 0);
+    }
+
+    [unroll]
+    for (int side = -1; side <= 1; side += 2)
+    {
+        float z = side * _DiskOptics.y;
+        if (abs(direction.z) > 0.000001)
+        {
+            float distance = (z - origin.z) / direction.z;
+            float2 position = origin.xy + direction.xy * distance;
+            float limit = RadiusAt(z);
+            if (dot(position, position) <= limit * limit)
+                RecordHit(hits, distance, float3(0, 0, side), direction);
+        }
+
+        float support = _DiskOptics.x + _DiskOptics.y - _DiskOptics.w - side * origin.z;
+        float slope = side * direction.z;
+        if (Solve(a - slope * slope, b + support * slope, c - support * support, roots))
+        {
+            SideHit(hits, origin, direction, roots.x, side);
+            SideHit(hits, origin, direction, roots.y, side);
+        }
+    }
+    return hits.exit > max(hits.entry, 0);
+}
+
+float Transmission(float baseReflectance, float cosine)
+{
+    float edge = 1 - saturate(cosine);
+    float edge2 = edge * edge;
+    return (1 - baseReflectance) * (1 - edge2 * edge2 * edge);
+}
+
+float WireTransmission(float3 entry, float3 ray, float exitDistance)
+{
+    if (abs(ray.z) < 0.0001)
+        return 1;
+    float distance = -entry.z / ray.z;
+    float2 hit = (entry.xy + ray.xy * distance) / _DiskOptics.x;
+    if (distance <= 0 || distance >= exitDistance || dot(hit, hit) > 0.82)
+        return 1;
+
+    const float pitch = 0.104;
+    const float halfWidth = 0.002;
+    float2 grid = float2(hit.x + hit.y, hit.y - hit.x) * (0.70710678 / (2 * pitch));
+    float2 lineDistance = abs(grid - round(grid));
+    return lerp(0.22, 1, smoothstep(0, 1, min(lineDistance.x, lineDistance.y) * pitch / (halfWidth * 1.6)));
+}
+
+void Deposit(float2 position, float strength)
+{
+    int2 cell = (int2)floor(position);
+    float2 f = frac(position);
+    [unroll]
+    for (int row = 0; row <= 1; row++)
+    [unroll]
+    for (int column = 0; column <= 1; column++)
+    {
+        int2 p = cell + int2(column, row);
+        if (all(p > 0) && all(p < _Resolution - 1))
+        {
+            float weight = (column ? f.x : 1 - f.x) * (row ? f.y : 1 - f.y);
+            InterlockedAdd(_TransportSum[p.y * _Resolution + p.x], (int)round(strength * weight * AccumulatorScale));
+        }
+    }
+}
+
+[numthreads(8, 8, 1)]
+void TraceTransport(uint3 dispatchThread : SV_DispatchThreadID)
+{
+    uint2 id = dispatchThread.xy;
+    // One deterministic 2x2 subpixel grid, identical between frames.
+    float2 cellSize = _Footprint.zw / _Resolution;
+    float2 receiver = _Footprint.xy + (id + 0.5) * (cellSize * 0.5);
+    float3 origin = mul(_WorldToDisk, float4(_LightPosition, 1)).xyz;
+    float3 direction = mul((float3x3)_WorldToDisk, float3(receiver.x, _ReceiverHeight, receiver.y) - _LightPosition);
+    float travel = length(direction);
+    direction /= travel;
+
+    HullHits incoming;
+    if (!IntersectDisk(origin, direction, incoming) || incoming.entry < 0 || incoming.entry >= travel)
+        return;
+
+    InterlockedAdd(_TransportSum[(id.y / 2) * _Resolution + id.x / 2], -(int)(AccumulatorScale * 0.25));
+    float ior = _DiskOptics.z;
+    float3 inside = refract(direction, incoming.front, 1 / ior);
+    if (!any(inside))
+        return;
+    float3 entry = origin + incoming.entry * direction + inside * HitOffset;
+    HullHits internalHits;
+    if (!IntersectDisk(entry, inside, internalHits))
+        return;
+    float3 outgoing = refract(inside, -internalHits.back, ior);
+    float3 worldDirection = mul((float3x3)_DiskToWorld, outgoing);
+    float3 leave = mul(_DiskToWorld, float4(entry + inside * internalHits.exit, 1)).xyz;
+    if (worldDirection.y >= -0.0001 || leave.y <= _ReceiverHeight)
+        return;
+
+    float2 hit = leave.xz + worldDirection.xz * ((_ReceiverHeight - leave.y) / worldDirection.y);
+    float reflectance = (ior - 1) / (ior + 1);
+    reflectance *= reflectance;
+    float weight = 0.25 * 0.88 * Transmission(reflectance, -dot(direction, incoming.front))
+        * Transmission(reflectance, dot(inside, internalHits.back)) * WireTransmission(entry, inside, internalHits.exit);
+    Deposit((hit - _Footprint.xy) / cellSize - 0.5, weight);
+}
+
+[numthreads(8, 8, 1)]
+void ResolveTransport(uint3 dispatchThread : SV_DispatchThreadID)
+{
+    uint2 id = dispatchThread.xy;
+    if (any(id < 2) || any(id >= (uint)(_Resolution - 2)))
+    {
+        _Transport[id] = 0;
+        return;
+    }
+
+    static const int weights[5] = {1, 4, 6, 4, 1};
+    int centered = id.y * _Resolution + id.x;
+    float result = 0;
+    [unroll]
+    for (int row = -2; row <= 2; row++)
+    [unroll]
+    for (int column = -2; column <= 2; column++)
+        result += (float)_TransportSum[centered + row * _Resolution + column] * (weights[row + 2] * weights[column + 2]);
+    result /= AccumulatorScale * 256;
+    _Transport[id] = saturate(float2(-result, result));
+}
