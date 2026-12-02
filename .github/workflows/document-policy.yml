@@ -1,0 +1,17 @@
+name: Repository document policy
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  document-policy:
+    name: Document policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: python3 Tools/check_document_policy.py
