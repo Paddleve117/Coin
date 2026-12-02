@@ -185,32 +185,31 @@ namespace Coin.Playground.Fracture
 
         internal bool Fits(Vector3[] sizeAxes, Vector3 cutNormal, float minimum)
         {
-            var points = new HashSet<Vector3>();
-            foreach (Triangle triangle in triangles)
-            {
-                points.Add(triangle.A.Position);
-                points.Add(triangle.B.Position);
-                points.Add(triangle.C.Position);
-            }
-            if (Width(points, cutNormal) < minimum)
+            if (!HasMinimumWidth(cutNormal, minimum))
                 return false;
             foreach (Vector3 axis in sizeAxes)
-                if (Width(points, axis) < minimum)
+                if (!HasMinimumWidth(axis, minimum))
                     return false;
             return true;
         }
 
-        private static float Width(HashSet<Vector3> points, Vector3 axis)
+        private bool HasMinimumWidth(Vector3 axis, float minimum)
         {
             float min = float.PositiveInfinity;
             float max = float.NegativeInfinity;
-            foreach (Vector3 point in points)
+            // Repeated vertices do not change the extrema. Once the width reaches the
+            // threshold it cannot shrink, so most axes need only part of the mesh.
+            foreach (Triangle triangle in triangles)
             {
-                float projected = Vector3.Dot(axis, point);
-                min = Mathf.Min(min, projected);
-                max = Mathf.Max(max, projected);
+                float a = Vector3.Dot(axis, triangle.A.Position);
+                float b = Vector3.Dot(axis, triangle.B.Position);
+                float c = Vector3.Dot(axis, triangle.C.Position);
+                min = Mathf.Min(min, Mathf.Min(a, Mathf.Min(b, c)));
+                max = Mathf.Max(max, Mathf.Max(a, Mathf.Max(b, c)));
+                if (max - min >= minimum)
+                    return true;
             }
-            return max - min;
+            return false;
         }
 
         internal bool TrySplit(Vector3 normal, Vector3 point, out FractureSolid positive, out FractureSolid negative)
