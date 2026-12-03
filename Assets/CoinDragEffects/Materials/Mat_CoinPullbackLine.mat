@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_CoinPullbackLine
+  m_Shader: {fileID: 4800000, guid: 2f33fe02431bdd76aab44e803c42bdaf, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Alpha: 1
+    - _DashLength: 0.085
+    - _Emission: 1.48
+    - _GapLength: 0.055
+    - _GlowWidth: 0.03
+    - _LineHalfWidth: 0.02
+    - _LineLength: 1
+    - _StartOffset: 0.065
+    - _TailDotRadius: 0.044
+    m_Colors:
+    - _Color: {r: 1, g: 0.2, b: 0.16, a: 1}
+    - _GlowColor: {r: 1, g: 0.1, b: 0.08, a: 0.55}
+    - _TailColor: {r: 1, g: 0.92, b: 0.9, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

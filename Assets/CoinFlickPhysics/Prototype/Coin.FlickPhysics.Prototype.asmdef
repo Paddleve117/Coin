@@ -1,0 +1,4 @@
+{
+    "name": "Coin.FlickPhysics.Prototype",
+    "references": ["Coin.FlickPhysics"]
+}

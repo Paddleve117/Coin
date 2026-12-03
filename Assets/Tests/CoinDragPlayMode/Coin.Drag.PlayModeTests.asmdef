@@ -1,0 +1,5 @@
+{
+    "name": "Coin.Drag.PlayModeTests",
+    "references": ["Coin.Drag", "Unity.InputSystem"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

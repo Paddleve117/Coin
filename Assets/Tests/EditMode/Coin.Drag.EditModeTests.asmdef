@@ -1,0 +1,6 @@
+{
+    "name": "Coin.Drag.EditModeTests",
+    "references": ["Coin.Drag"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

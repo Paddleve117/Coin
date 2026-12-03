@@ -1,0 +1,5 @@
+{
+    "name": "Coin.FlickPhysics.Prototype.Editor",
+    "references": ["Coin.FlickPhysics.Prototype"],
+    "includePlatforms": ["Editor"]
+}

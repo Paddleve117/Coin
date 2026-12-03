@@ -1,0 +1,21 @@
+{
+    "name": "Coin.DragEffects.Tests",
+    "rootNamespace": "Coin.DragEffects.Tests",
+    "references": [
+        "Coin.DragEffects",
+        "Coin.DragEffects.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
