@@ -11,6 +11,8 @@ namespace Coin.Playground
         [SerializeField] private Camera reverse;
         [SerializeField] private Camera edge;
         [SerializeField] private Camera fracture;
+        [SerializeField] private Camera flick;
+        [SerializeField] private GameObject flickArea;
         [SerializeField] private Transform coin20;
         [SerializeField, Min(0f)] private float degreesPerSecond = 56f;
 
@@ -27,7 +29,12 @@ namespace Coin.Playground
             string[] args = Environment.GetCommandLineArgs();
             bool fractureRun = Array.IndexOf(args, "-fracture-verify") >= 0 ||
                 Array.IndexOf(args, "-fracture-film") >= 0;
-            Show(fractureRun ? fracture : galleryCamera);
+            Camera initialView = galleryCamera;
+            if (fractureRun)
+                initialView = fracture;
+            else if (flick && Array.IndexOf(args, "-coin-flick") >= 0)
+                initialView = flick;
+            Show(initialView);
             if (fractureRun)
                 enabled = false;
         }
@@ -50,9 +57,11 @@ namespace Coin.Playground
                     Show(reverse);
                 else if (keyboard.f4Key.wasPressedThisFrame)
                     Show(edge);
+                else if (flick && keyboard.f5Key.wasPressedThisFrame)
+                    Show(flick);
                 else if (activeCamera == fracture && keyboard.escapeKey.wasPressedThisFrame)
                     Application.Quit();
-                else if (activeCamera != fracture && keyboard.spaceKey.wasPressedThisFrame)
+                else if (activeCamera == galleryCamera && keyboard.spaceKey.wasPressedThisFrame)
                 {
                     rotating = !rotating;
                     if (!rotating)
@@ -60,7 +69,7 @@ namespace Coin.Playground
                 }
             }
 
-            if (rotating && activeCamera != fracture)
+            if (rotating && activeCamera == galleryCamera)
                 coin20.Rotate(Vector3.up, degreesPerSecond * Time.deltaTime, Space.World);
         }
 
@@ -71,8 +80,10 @@ namespace Coin.Playground
             reverse.gameObject.SetActive(view == reverse);
             edge.gameObject.SetActive(view == edge);
             fracture.gameObject.SetActive(view == fracture);
+            if (flickArea)
+                flickArea.SetActive(view == flick);
             activeCamera = view;
-            if (view != fracture)
+            if (view != fracture && view != flick)
                 galleryCamera = view;
         }
 
@@ -89,9 +100,14 @@ namespace Coin.Playground
             if (activeCamera == fracture)
                 GUI.Label(new Rect(Screen.width * 0.85f, Screen.height * 0.932f, Screen.width * 0.12f, footerHeight),
                     "Tab  Gallery", controlsStyle);
+            else if (activeCamera == flick)
+                GUI.Label(new Rect(0, footerY, Screen.width, footerHeight),
+                    "Drag bronze coin to shoot    Right click / Esc  Cancel    R  Reset    F1  Gallery    Tab  Fracture",
+                    controlsStyle);
             else
                 GUI.Label(new Rect(0, footerY, Screen.width, footerHeight),
-                    "F1  Overview    F2  Obverse    F3  Reverse    F4  Edge    Space  Rotate 20    Tab  Fracture",
+                    "F1  Overview    F2  Obverse    F3  Reverse    F4  Edge    Space  Rotate 20    Tab  Fracture" +
+                    (flick ? "    F5  Flick" : ""),
                     controlsStyle);
         }
     }

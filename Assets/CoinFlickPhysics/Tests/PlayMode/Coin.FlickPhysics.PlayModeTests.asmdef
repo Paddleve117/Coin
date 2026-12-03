@@ -1,0 +1,5 @@
+{
+    "name": "Coin.FlickPhysics.PlayModeTests",
+    "references": ["Coin.FlickPhysics.Prototype", "Coin.FlickPhysics"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

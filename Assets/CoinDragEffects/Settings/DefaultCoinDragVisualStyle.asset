@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5052db270b6f258e69f4b351ecedb310, type: 3}
+  m_Name: DefaultCoinDragVisualStyle
+  m_EditorClassIdentifier: Coin.DragEffects::Coin.DragEffects.CoinDragVisualStyle
+  selectionRingMaterial: {fileID: 2100000, guid: c0f97f20ddd181a7791571350186c000, type: 2}
+  clickPointMaterial: {fileID: 2100000, guid: c85efbdd88d598067aa873a7d821aab5, type: 2}
+  backEdgeMarkerMaterial: {fileID: 2100000, guid: cc645bd1b8c848354a8350cc15a40dbf, type: 2}
+  pullbackLineMaterial: {fileID: 2100000, guid: 47b435607ac6af254ae3499ac62e7b72, type: 2}
+  deadzoneRingMaterial: {fileID: 2100000, guid: d5a622f2d971cd954abf7f693708d274, type: 2}
+  predictionRibbonMaterial: {fileID: 2100000, guid: 31e37f0074884bb4cbaf8f5694d1eff3, type: 2}
+  defaultCoinRadius: 0.46
+  defaultCoinHalfHeight: 0.09
+  selectionHeightOffset: 0.004
+  deadzoneHeightOffset: 0.0045
+  predictionHeightOffset: 0.0055
+  pullbackHeightOffset: 0.0065
+  pointHeightOffset: 0.0095
+  backEdgeHeightOffset: 0.01
+  selectionInnerNormalizedRadius: 0.78
+  clickPointWorldRadius: 0.078
+  backEdgeWorldRadius: 0.072
+  pullbackMinLength: 0.14
+  pullbackMaxLength: 1.45
+  pullbackRibbonHalfWidth: 0.072
+  deadzoneRevealFactor: 2.6
+  deadzoneMinRadiusRatio: 0.46
+  deadzoneNormalizedRingRadius: 0.86
+  predictionRibbonHalfWidth: 0.075
+  predictionArrowLength: 0.21
+  predictionArrowHalfWidth: 0.115
+  predictionArrowOverlapRatio: 0.65
+  predictionMinLengthToShow: 0.05
