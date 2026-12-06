@@ -1,0 +1,10 @@
+{
+  "name": "CoinFlick.Map.Editor",
+  "rootNamespace": "CoinFlick.Map.Editor",
+  "references": [
+    "CoinFlick.Map.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
