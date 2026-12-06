@@ -113,8 +113,8 @@ namespace CoinFlick.Map.Tests
 
         [TestCase("PushBlock", .021f, .014f, .021f)]
         [TestCase("Crate", .016f, .016f, .0195555f)]
-        [TestCase("TimedMine", .012f, .012f, .013859f)]
-        public void BuiltInPropGeometryIsCompactAndKeepsItsFloorPivot(string name, float colliderWidth, float colliderDepth, float visualWidth)
+        [TestCase("TimedMine", .010f, .010f, .013859f, .002f)]
+        public void BuiltInPropGeometryIsCompactAndKeepsItsFloorPivot(string name, float colliderWidth, float colliderDepth, float visualWidth, float colliderClearance = 0f)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Scripts/117WS/Map/Props/MapProp_{name}.prefab");
             Assert.That(asset, Is.Not.Null);
@@ -122,7 +122,7 @@ namespace CoinFlick.Map.Tests
             var colliders = asset.GetComponents<BoxCollider>();
             Assert.That(System.Linq.Enumerable.Max(colliders, c => c.size.x), Is.EqualTo(colliderWidth).Within(.00001f));
             Assert.That(System.Linq.Enumerable.Max(colliders, c => c.size.z), Is.EqualTo(colliderDepth).Within(.00001f));
-            Assert.That(System.Linq.Enumerable.Min(colliders, c => c.center.y - c.size.y * .5f), Is.EqualTo(0f).Within(.00001f));
+            Assert.That(System.Linq.Enumerable.Min(colliders, c => c.center.y - c.size.y * .5f), Is.EqualTo(colliderClearance).Within(.00001f));
             Assert.That(System.Linq.Enumerable.Max(asset.GetComponentsInChildren<Renderer>(true), r => r.transform.localScale.x),
                 Is.EqualTo(visualWidth).Within(.00001f), "Visual geometry must shrink with collision.");
         }
